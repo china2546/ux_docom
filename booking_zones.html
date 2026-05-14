@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Zone - DOCOM</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        :root { --bg-base: #0b0e14; --surface-color: #151a23; --primary-blue: #00d2ff; --primary-dark: #3a7bd5; --text-main: #ffffff; --text-muted: #a0aec0; }
+        body { background-color: var(--bg-base); color: var(--text-main); font-family: 'Inter', sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+        .text-muted { color: var(--text-muted) !important; }
+        .hero-section { padding: 60px 0 40px; background: radial-gradient(circle at top center, rgba(58, 123, 213, 0.15) 0%, transparent 60%); }
+        h1 { font-weight: 800; color: white; letter-spacing: 1px; }
+        .zone-card { background-color: var(--surface-color); border: 1px solid rgba(255,255,255,0.08); transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); border-radius: 20px; cursor: pointer; text-decoration: none; color: inherit; position: relative; overflow: hidden; }
+        .zone-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--primary-blue), var(--primary-dark)); opacity: 0; transition: opacity 0.3s ease; }
+        .zone-card:hover { transform: translateY(-10px); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 210, 255, 0.15); border-color: rgba(0, 210, 255, 0.4); background-color: #1c2331; }
+        .zone-card:hover::before { opacity: 1; }
+        .icon-wrapper { width: 80px; height: 80px; background: rgba(0, 210, 255, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; color: var(--primary-blue); transition: all 0.3s ease; }
+        .zone-card:hover .icon-wrapper { background: var(--primary-blue); color: #000; box-shadow: 0 0 20px rgba(0, 210, 255, 0.4); transform: scale(1.1); }
+        .tier-label { color: var(--primary-blue); font-size: 0.85rem; letter-spacing: 2px; font-weight: 600; text-transform: uppercase; margin-bottom: 1rem; }
+        .price-text { font-size: 2.8rem; font-weight: 800; color: white; margin-bottom: 0; }
+        .btn-back { color: var(--text-muted); border: 1px solid #2d3748; background: transparent; transition: all 0.3s ease; }
+        .btn-back:hover { color: white; background: #2d3748; }
+    </style>
+</head>
+<body>
+    <div class="hero-section text-center">
+        <div class="container">
+            <h1><i class="fas fa-cloud text-primary"></i> DOCOM CLOUD</h1>
+            <p class="text-muted fs-5 mt-3 mb-4">เลือก SPEC DOCOM ตามใจชอบ</p>
+            
+           <div class="alert alert-warning border-warning d-inline-block shadow-sm text-start" style="background: rgba(255, 193, 7, 0.1);">
+    <i class="fas fa-fire-alt fs-4 me-2 text-warning"></i> 
+    <strong class="text-warning">Docom Happy Hour Promotion!</strong>
+    <span class="text-light ms-1">คิวเริ่มช่วง <b class="text-warning">00:00 - 18:00 น.</b> รับส่วนลดพิเศษ <b class="text-warning">20%</b> ทันที (ดูราคาใหม่ที่รูปไฟโซนด้านล่าง)</span>
+    </div>    </div>
+
+    <div class="container pb-5">
+        <div class="row justify-content-center g-4 mt-2">
+            {% for zone in zones %}
+            <div class="col-lg-4 col-md-6">
+                <a href="/booking/{{ zone }}" class="card zone-card h-100 p-4 text-center d-block">
+                    <div class="card-body p-0">
+                        <div class="icon-wrapper">
+                            <i class="fas fa-microchip fa-2x"></i>
+                        </div>
+                        
+                        <div class="tier-label">Tier {{ loop.index }}</div>
+                        <div class="price-text">{{ zone }} <span class="fs-6 text-muted fw-normal">THB/HR</span></div>
+                        
+                        <div class="text-warning small fw-bold mt-2" style="letter-spacing: 0.5px; background: rgba(255, 193, 7, 0.1); padding: 5px; border-radius: 5px;">
+                            <i class="fas fa-fire-alt"></i> โปร 00:00-18:00 เหลือ {{ "%.2f"|format(zone * 0.8) }} ฿
+                        </div>
+                        
+                        <hr class="my-4" style="border-color: #2d3748;">
+                        <span class="text-primary fw-bold" style="font-size: 0.9rem;">
+                            DOCOM Avaliable <i class="fas fa-chevron-right ms-1 small"></i>
+                        </span>
+                    </div>
+                </a>
+            </div>
+            {% else %}
+            <div class="col-12 text-center text-muted py-5">
+                <i class="fas fa-exclamation-circle fa-3x mb-3 opacity-25"></i>
+                <p>No machine zones available right now.</p>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="text-center mt-5 pt-4">
+            <a href="/play" class="btn btn-back px-4 py-2 rounded-pill">
+                <i class="fas fa-arrow-left me-2"></i> Back to Terminal
+            </a>
+        </div>
+    </div>
+</body>
+</html>

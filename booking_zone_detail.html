@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>จองคิว DOCOM - โซน {{ hourly_rate }} บาท</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        :root { --bg-base: #0b0e14; --surface-color: #151a23; --primary-blue: #00d2ff; --primary-dark: #3a7bd5; --primary-glow: rgba(0, 210, 255, 0.4); --text-main: #ffffff; --text-muted: #94a3b8; --border-color: #2d3748; }
+        body { background-color: var(--bg-base); color: var(--text-main); font-family: 'Inter', sans-serif; padding-bottom: 50px; }
+        .text-muted { color: var(--text-muted) !important; }
+        .text-primary { color: var(--primary-blue) !important; }
+        .gfn-card { background-color: var(--surface-color); border: 1px solid var(--border-color); border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); overflow: hidden; }
+        .card-header { border-bottom: 1px solid var(--border-color) !important; background: rgba(0,0,0,0.2) !important; }
+        .step-badge { background: var(--primary-blue); color: #000; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: 800; margin-right: 12px; box-shadow: 0 0 10px var(--primary-glow); }
+        .machine-card { cursor: pointer; transition: all 0.2s ease; border: 2px solid var(--border-color); background: rgba(255,255,255,0.02); border-radius: 12px; color: var(--text-main); }
+        .machine-card:hover { transform: translateY(-3px); border-color: var(--primary-blue); }
+        .machine-card.selected { border-color: var(--primary-blue); background-color: rgba(0, 210, 255, 0.1); box-shadow: 0 0 15px rgba(0, 210, 255, 0.3); }
+        .machine-card.offline { opacity: 0.4; filter: grayscale(100%); cursor: not-allowed; }
+        .machine-card.offline:hover { transform: none; border-color: var(--border-color); }
+        .table { color: var(--text-main) !important; }
+        .table th, .table td { background-color: transparent !important; border-color: var(--border-color) !important; }
+        .timeline-bar { background-color: #000; border: 1px solid #374151; height: 28px; position: relative; border-radius: 6px; }
+        .btn-outline-gfn { border: 1px solid var(--border-color); color: var(--text-main); background: var(--bg-base); transition: all 0.2s ease; }
+        .btn-outline-gfn:hover { background: rgba(0, 210, 255, 0.1); color: var(--primary-blue); border-color: var(--primary-blue); }
+        .btn-primary-gfn { background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-dark) 100%); border: none; color: #000; font-weight: 800; border-radius: 8px; transition: all 0.3s ease; }
+        .btn-primary-gfn:hover { box-shadow: 0 0 15px var(--primary-glow); color: #000; transform: translateY(-2px); }
+        .form-control, .input-group-text, .form-select { background-color: rgba(0,0,0,0.5); border: 1px solid var(--border-color); color: white; }
+        .form-control:focus, .form-select:focus { background-color: #000; color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 0.25rem var(--primary-glow); }
+        .price-tag { font-size: 2.2rem; font-weight: 900; color: var(--primary-blue); text-shadow: 0 0 15px var(--primary-glow); }
+        .modal-content { background-color: var(--surface-color); border: 1px solid var(--border-color); color: white;}
+        .btn-close { filter: invert(1); }
+    </style>
+</head>
+
+<body>
+    <div class="container py-4">
+        
+        <div class="alert alert-warning border-warning d-flex align-items-center mb-4 shadow-sm" style="background: rgba(255, 193, 7, 0.1);">
+            <i class="fas fa-fire-alt fs-2 me-3 text-warning"></i>
+            <div>
+                <strong>Docom Happy Hour Promotion (00:00 - 18:00 น.)</strong><br>
+                <span class="small text-light">ช่วงเวลาทอง! รับเรทราคาพิเศษ <b>{{ "%.2f"|format(hourly_rate * 0.8) }} THB/HR</b><br>
+                <span class="text-warning"><i>*ระบบจะคำนวณส่วนลดให้เฉพาะ <b>"นาที"</b> ที่ตกอยู่ในช่วง 00:00-18:00 น. เท่านั้น (คิดเงินแยกโซนเวลาให้อัตโนมัติ)</i></span></span>
+            </div>
+        </div>
+
+        <div class="mb-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+            <div>
+                <h3 class="mb-0 fw-bold text-light" style="text-shadow: 0 0 15px var(--primary-glow);">
+                    <i class="fas fa-microchip me-2 text-primary"></i> Tier {{ hourly_rate }} <span class="fs-5 text-muted fw-normal">THB/HR</span>
+                </h3>
+            </div>
+            <a href="/booking" class="btn btn-outline-gfn rounded-pill px-4"><i class="fas fa-arrow-left me-2"></i> เปลี่ยนโซนราคา</a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                
+                <div class="gfn-card border-0 mb-4">
+                    <div class="card-header py-3 d-flex align-items-center">
+                        <div class="step-badge">1</div>
+                        <h5 class="mb-0 fw-bold text-light">เลือกเครื่อง (Select Rig)</h5>
+                        <span class="badge bg-dark border border-secondary ms-auto">{{ machines|length }} เครื่อง</span>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            {% for m in machines %}
+                            <div class="col-md-6 col-lg-4">
+                                <div class="machine-card p-3 h-100 {% if not m.is_online %}offline{% endif %}"
+                                    {% if m.is_online %}onclick="selectMachine(this, '{{ m.id }}', '{{ m.name }}')"{% endif %}>
+                                    
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <h5 class="mb-0 fw-bold">{{ m.name }}</h5>
+                                        {% if m.is_online %}
+                                            <span class="badge bg-success bg-opacity-25 text-success border border-success rounded-pill" style="font-size: 0.65rem;">ONLINE</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary rounded-pill" style="font-size: 0.65rem;">OFFLINE</span>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="mb-2 text-start">
+                                        <div style="font-size: 0.7rem; color: var(--text-muted);">
+                                            <i class="fas fa-microchip me-1"></i> {{ m.cpu or '-' }} | {{ m.gpu or '-' }} | {{ m.ram or '-' }}
+                                        </div>
+                                        {% if m.games %}
+                                        <div class="mt-1" style="font-size: 0.65rem; color: var(--primary-blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                            <i class="fas fa-gamepad me-1"></i> {{ m.games }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+
+                                    <hr class="my-2" style="border-color: rgba(255,255,255,0.1);">
+                                    
+                                    <div class="mt-2 text-start">
+
+                                        {% if m.note %}
+                                            <div class="small mb-2 p-2 rounded" style="background: rgba(0, 210, 255, 0.05); border: 1px dashed var(--primary-blue); color: var(--primary-blue); font-size: 0.75rem;">
+                                                <i class="fas fa-info-circle me-1"></i> {{ m.note }}
+                                            </div>
+                                        {% endif %}
+                                        {% if m.is_online %}
+                                            {% set m_tickets = tickets | selectattr('machine_id', 'equalto', m.id) | sort(attribute='start_at') | list %}
+                                            {% if m_tickets | length == 0 %}
+                                                <div class="small text-muted text-center mt-2">
+                                                    <i class="fas fa-check-circle text-success me-1"></i> ว่างพร้อมใช้งาน
+                                                </div>
+                                            {% else %}
+                                                <div class="small text-muted mb-1" style="font-size: 0.7rem;"><i class="fas fa-clock me-1 text-danger"></i> ติดจองช่วงเวลา:</div>
+                                                <div class="d-flex flex-wrap gap-1">
+                                                    {% for t in m_tickets %}
+                                                        {% if t.start_at.date() <= now.date() %}
+                                                            <span class="badge" style="background: rgba(220, 53, 69, 0.15); color: #ff6b6b; border: 1px solid rgba(220, 53, 69, 0.3); font-size: 0.7rem; font-weight: 500;" title="ติดจองวันนี้">
+                                                                {{ t.start_at.strftime('%H:%M') }}-{{ t.expire_at.strftime('%H:%M') }}
+                                                            </span>
+                                                        {% else %}
+                                                            <span class="badge" style="background: rgba(253, 126, 20, 0.15); color: #fd7e14; border: 1px solid rgba(253, 126, 20, 0.3); font-size: 0.7rem; font-weight: 500;" title="คิวล่วงหน้า">
+                                                                <i class="fas fa-calendar-day me-1"></i>{{ t.start_at.strftime('%d/%m') }} | {{ t.start_at.strftime('%H:%M') }}-{{ t.expire_at.strftime('%H:%M') }}
+                                                            </span>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                </div>
+                                            {% endif %}
+                                        {% else %}
+                                            <div class="small text-muted text-center mt-2">
+                                                <i class="fas fa-ban me-1"></i> ไม่พร้อมให้บริการ
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="gfn-card border-0 mb-4">
+                    <div class="card-header py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-list-ul text-primary me-3 fs-5"></i>
+                            <h5 class="mb-0 fw-bold text-light">ตารางสถานะคิว (Timeline)</h5>
+                        </div>
+                        <div class="small text-muted border border-secondary rounded px-2 py-1" style="background: rgba(0,0,0,0.3);">
+                            <span class="d-inline-block me-1" style="width: 10px; height: 10px; background-color: #dc3545; border-radius: 2px;"></span> ไม่ว่าง
+                            <span class="d-inline-block ms-2 me-1" style="width: 10px; height: 10px; background-color: #000; border: 1px solid #374151; border-radius: 2px;"></span> ว่าง
+                        </div>
+                    </div>
+                    <div class="card-body p-0" style="background-color: var(--bg-base);">
+                        <div class="table-responsive p-3">
+                            <table class="table table-borderless align-middle mb-0" style="min-width: 600px;">
+                                <thead>
+                                    <tr class="text-muted small border-bottom" style="border-color: var(--border-color) !important;">
+                                        <th style="width: 15%; padding-bottom: 10px;">Rig Name</th>
+                                        <th style="width: 85%; position: relative; padding-top: 25px; padding-bottom: 10px;">
+                                            <div class="w-100 position-absolute" style="top: 0; left: 0; right: 0; font-size: 0.7rem; color: var(--text-muted);">
+                                                <span style="position: absolute; left: 0;">00:00</span>
+                                                <span style="position: absolute; left: 25%; transform: translateX(-50%);">06:00</span>
+                                                <span style="position: absolute; left: 50%; transform: translateX(-50%);">12:00</span>
+                                                <span style="position: absolute; left: 75%; transform: translateX(-50%);">18:00</span>
+                                                <span style="position: absolute; right: 0;">23:59</span>
+                                            </div>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for m in machines %}
+                                    <tr>
+                                        <td class="fw-bold text-light small">{{ m.name }}</td>
+                                        <td class="py-2">
+                                            <div class="timeline-bar w-100">
+                                                <div style="position: absolute; left: 25%; top:0; bottom:0; border-left: 1px dashed rgba(255,255,255,0.1);"></div>
+                                                <div style="position: absolute; left: 50%; top:0; bottom:0; border-left: 1px solid rgba(255,255,255,0.2);"></div>
+                                                <div style="position: absolute; left: 75%; top:0; bottom:0; border-left: 1px dashed rgba(255,255,255,0.1);"></div>
+
+                                                {% set current_minutes = now.hour * 60 + now.minute %}
+                                                {% set current_pct = (current_minutes / 1440) * 100 %}
+                                                <div style="position: absolute; left: {{ current_pct }}%; top: -4px; bottom: -4px; border-left: 2px solid var(--primary-blue); box-shadow: 0 0 8px var(--primary-blue); z-index: 10;" 
+                                                     title="Now: {{ now.strftime('%H:%M') }}" data-bs-toggle="tooltip"></div>
+
+                                                {% for t in tickets %}
+                                                    {% if t.machine_id == m.id and t.is_active %}
+                                                        {% set start_min = t.start_at.hour * 60 + t.start_at.minute %}
+                                                        {% set end_min = t.expire_at.hour * 60 + t.expire_at.minute %}
+                                                        {% if t.expire_at.date() > now.date() %}{% set end_min = 1440 %}{% endif %}
+                                                        {% if t.start_at.date() < now.date() %}{% set start_min = 0 %}{% endif %}
+
+                                                        {% if t.expire_at.date() >= now.date() and t.start_at.date() <= now.date() %}
+                                                            {% set width_pct = ((end_min - start_min) / 1440) * 100 %}
+                                                            {% set left_pct = (start_min / 1440) * 100 %}
+                                                            
+                                                            <div class="position-absolute shadow-sm text-white small d-flex align-items-center justify-content-center"
+                                                                 style="background: #dc3545; left: {{ left_pct }}%; width: {{ width_pct }}%; height: 100%; top: 0; font-size: 0.65rem; border-radius: 4px; overflow: hidden; opacity: 0.9;"
+                                                                 title="{{ t.start_at.strftime('%H:%M') }} - {{ t.expire_at.strftime('%H:%M') }}" 
+                                                                 data-bs-toggle="tooltip">
+                                                                {% if width_pct > 8 %}
+                                                                    {{ t.start_at.strftime('%H:%M') }} - {{ t.expire_at.strftime('%H:%M') }}
+                                                                {% endif %}
+                                                            </div>
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="gfn-card border-0 mb-4">
+                    <div class="card-header py-3 d-flex align-items-center">
+                        <div class="step-badge">2</div>
+                        <h5 class="mb-0 fw-bold text-light">กำหนดเวลา (Duration)</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-light">1. ระบุเวลาเริ่มใช้งาน</label>
+                            <div class="input-group">
+                                <button class="btn btn-outline-gfn px-4" type="button" onclick="setNow()">เริ่มทันที (Now)</button>
+                                <input type="text" id="start-time" class="form-control" placeholder="เลือกเวลา (เว้นว่าง = ทันที)" style="background-color: #000; color: #00d2ff; cursor: pointer;">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-light">2. เลือกแพ็กเกจเวลา !!! เหมาวันจะไม่สามารถเก็บชั่วโมงได้นะ !!!</label>
+                            <div class="row g-2 mb-4">
+                                <div class="col-4 col-md-3"><button class="btn btn-outline-gfn w-100 py-2" onclick="setDuration(120)">2 ชม.</button></div>
+                                <div class="col-4 col-md-3"><button class="btn btn-outline-gfn w-100 py-2 position-relative" style="border-color:#dc3545; color:#ff6b6b;" onclick="setDuration(240)">4 ชม. <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.6rem">-5%</span></button></div>
+                                <div class="col-4 col-md-3"><button class="btn btn-outline-gfn w-100 py-2 position-relative" style="border-color:#dc3545; color:#ff6b6b;" onclick="setDuration(360)">6 ชม. <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.6rem">-10%</span></button></div>
+                                <div class="col-4 col-md-3"><button class="btn btn-outline-gfn w-100 py-2 position-relative" style="border-color:#dc3545; color:#ff6b6b;" onclick="setDuration(480)">8 ชม. <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.6rem">-15%</span></button></div>
+                                <div class="col-4 col-md-3"><button class="btn btn-outline-gfn w-100 py-2 position-relative" style="border-color:#dc3545; color:#ff6b6b;" onclick="setDuration(600)">10 ชม. <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.6rem">-20%</span></button></div>
+                                <div class="col-4 col-md-3"><button class="btn btn-outline-gfn w-100 py-2 position-relative" style="border-color:#dc3545; color:#ff6b6b;" onclick="setDuration(720)">12 ชม. <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.6rem">-30%</span></button></div>
+                                <div class="col-4 col-md-3"><button class="btn btn-primary-gfn w-100 py-2 position-relative" onclick="setDuration(1440)">24 ชม. <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger text-white border border-light" style="font-size:0.6rem">-58%</span></button></div>
+                                <div class="col-4 col-md-3"><button class="btn btn-primary-gfn w-100 py-2 position-relative" onclick="setDuration(5760)">3 แถม 1 วัน<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger text-white border border-light" style="font-size:0.6rem">-69%</span></button></div>
+                            </div>
+
+                            <div class="input-group">
+                                <span class="input-group-text">ระบุเอง</span>
+                                <input type="number" id="duration-minutes" class="form-control text-center fw-bold fs-5 text-primary" value="60" min="10" step="10" onchange="updatePrice()" onkeyup="updatePrice()">
+                                <span class="input-group-text">นาที</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="gfn-card border-0 sticky-top" style="top: 20px;">
+                    <div class="card-header py-3 d-flex align-items-center" style="background: rgba(0, 210, 255, 0.05) !important; border-bottom: 2px solid var(--primary-blue) !important;">
+                        <div class="step-badge">3</div>
+                        <h5 class="mb-0 fw-bold text-primary">สรุปยอดชำระเงิน</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        
+                        <div class="d-flex justify-content-between mb-2 pb-2 border-bottom border-secondary">
+                            <span class="text-muted">เครื่อง (Rig):</span>
+                            <span id="summary-machine" class="fw-bold text-light">- กรุณาเลือก -</span>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mb-2 pb-2 border-bottom border-secondary">
+                            <span class="text-muted">เริ่มเวลา:</span>
+                            <div class="text-end">
+                                <span id="summary-start" class="text-light d-block">ทันที</span>
+                                <span id="summary-countdown" class="text-info fw-bold" style="font-size: 0.75rem; display: none;"></span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-4 pb-2 border-bottom border-secondary">
+                            <span class="text-muted">ระยะเวลา:</span>
+                            <span id="summary-duration" class="fw-bold text-light">60 นาที</span>
+                        </div>
+
+                        <div class="mb-4 pb-3 border-bottom border-secondary">
+                            <label class="form-label fw-bold small text-muted"><i class="fas fa-ticket-alt me-1 text-warning"></i> คูปองส่วนลด (Voucher)</label>
+                            <div class="input-group">
+                                <input type="text" id="voucher-code" class="form-control bg-dark text-light border-secondary" placeholder="ใส่รหัสคูปอง (ถ้ามี)">
+                                <button class="btn btn-outline-warning" type="button" onclick="verifyVoucher()">ตรวจสอบ</button>
+                            </div>
+                            <div id="voucher-msg" class="small mt-1" style="display: none;"></div>
+                            <input type="hidden" id="voucher-applied-value" value="0">
+                        </div>
+
+                        <div class="text-center mb-4">
+                            <span class="text-muted small">ยอดชำระสุทธิ (หักส่วนลดแล้ว)</span>
+                            <div class="price-tag mt-1" id="total-price">--- THB</div>
+                        </div>
+
+                        <div class="mb-3 text-start px-2">
+                            <label class="form-label fw-bold small text-muted">ช่องทางการชำระเงิน</label>
+                            <select id="payment-method" class="form-select bg-dark text-light border-secondary" onchange="resetQRSection()">
+                                <option value="bank">แอปธนาคาร / สแกน PromptPay</option>
+                                <option value="truemoney">โอนเบอร์ TrueMoney Wallet (+ค่าธรรมเนียม)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="p-3 mb-4 text-center rounded-3" style="background: #000; border: 1px solid var(--border-color);">
+                            <h6 class="fw-bold text-light mb-3"><i class="fas fa-qrcode me-1 text-primary"></i> ข้อมูลการชำระเงิน</h6>
+                            
+                            <div id="qr-container" class="my-3" style="display: none;">
+                                <div class="bg-white p-2 rounded d-inline-block" id="qr-wrapper" style="display: none;">
+                                    <img id="dynamic-qr-img" src="" alt="QR Code" class="img-fluid" style="max-width: 180px;">
+                                </div>
+                            </div>
+
+                            <div id="qr-placeholder" class="py-4 rounded mb-3" style="border: 1px dashed var(--border-color); background: rgba(255,255,255,0.02);">
+                                <p class="text-muted small mb-3 px-2">ตรวจสอบสถานะคิวและรับข้อมูลการจ่ายเงิน</p>
+                                <button class="btn btn-outline-gfn btn-sm rounded-pill px-3" onclick="getQRCode()">
+                                    <i class="fas fa-sync-alt me-1"></i> ยืนยันข้อมูล & รับข้อมูลชำระเงิน
+                                </button>
+                            </div>
+
+                            <div class="mt-2 text-start px-2 py-2 rounded" style="background: rgba(255,255,255,0.05);">
+                                <div class="d-flex justify-content-between">
+                                    <span class="small text-muted">ยอดที่ต้องชำระ:</span>
+                                    <span class="fw-bold text-primary" id="display-price">--- THB</span>
+                                </div>
+                                <div class="d-flex justify-content-between mt-1">
+                                    <span class="small text-muted">ชื่อผู้รับโอน:</span>
+                                    <span class="small text-light" id="display-account-name">น.ส. สิริวัลย์ มั่นคง</span> 
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="slipInput" class="form-label fw-bold text-light">
+                                <i class="fas fa-file-invoice-dollar me-1 text-primary"></i> แนบรูปสลิป
+                            </label>
+                            <input class="form-control form-control-lg text-light" type="file" id="slipInput" accept="image/*" disabled style="font-size: 0.9rem;">
+                        </div>
+
+                        <button id="pay-btn" class="btn btn-primary-gfn w-100 py-3 fs-5" disabled onclick="uploadSlipAndPay()">
+                            <i class="fas fa-check-circle me-2"></i> แจ้งโอนเงิน
+                        </button>
+
+                        <div class="text-center mt-3">
+                            <small class="text-success" style="font-size: 0.75rem;"><i class="fas fa-shield-alt me-1"></i> ตรวจสอบสลิปอัตโนมัติ 24 ชม.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="successModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content text-center p-4 border-0 shadow" style="border: 1px solid rgba(0,210,255,0.3) !important;">
+                <div class="modal-header border-0 justify-content-end pb-0">
+                    <button type="button" class="btn-close" onclick="window.location.href='/play'"></button>
+                </div>
+                <div class="mb-3">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center"
+                        style="width: 80px; height: 80px; background: rgba(0, 210, 255, 0.1); color: var(--primary-blue);">
+                        <i class="fas fa-check" style="font-size: 2.5rem; text-shadow: 0 0 15px var(--primary-glow);"></i>
+                    </div>
+                </div>
+                <h3 class="mb-2 fw-bold text-light">จองสำเร็จ!</h3>
+                <p class="text-muted mb-4">Code ของคุณพร้อมใช้งานแล้ว</p>
+
+                <div class="p-3 rounded mb-3" style="background: var(--bg-base); border: 1px solid var(--border-color);">
+                    <div class="display-4 fw-bold font-monospace text-primary" id="result-code"
+                        style="letter-spacing: 5px; text-shadow: 0 0 10px var(--primary-glow);">...</div>
+                </div>
+
+                <div class="alert small py-2 text-light" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+                    <i class="fas fa-camera me-1 text-primary"></i> กรุณาแคปหน้าจอ หรือจดรหัสไว้
+                </div>
+                <a href="/play" class="btn btn-primary-gfn w-100 py-2 fs-5 mt-2">GO TO TERMINAL</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1050; max-width: 350px;">
+        <div class="card bg-dark shadow-lg" style="border: 2px solid #ffc107; border-radius: 15px; overflow: hidden;">
+            <div class="card-header bg-warning text-light fw-bold d-flex justify-content-between align-items-center py-2">
+                <span><i class="fas fa-star me-1"></i> จองล่วงหน้า Special Promo</span>
+                <button type="button" class="btn-close" onclick="this.closest('.position-fixed').style.display='none'"></button>
+            </div>
+            <div class="card-body p-3">
+                <div class="mb-3">
+                    <label class="form-label small text-muted mb-1">เลือกช่วงเวลา (Bundle 6 ชม.):</label>
+                    <select id="peak-slot-select" class="form-select form-select-sm bg-dark text-light border-secondary" onchange="syncPromoSlot()">
+                        <option value="late_night">00:00 - 06:00 (ลด 40%)</option>
+                        <option value="morning">06:00 - 12:00 (ลด 30%)</option>
+                        <option value="afternoon">12:00 - 18:00 (ลด 25%)</option>
+                        <option value="peak_time" selected>18:00 - 00:00 (ลด 20%)</option>
+                    </select>
+                </div>
+
+                <div id="peak-info-section" class="mb-3">
+                    <p class="small text-light mb-1">เหมาจ่าย 6 ชม. เต็ม <b id="peak-time-range" class="text-warning">18:00 - 24:00 น.</b></p>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <div id="peak-date-label" class="badge bg-secondary" style="font-size: 0.75rem; padding: 5px 10px;">...</div>
+                        <div id="peak-countdown-timer" class="small text-info fw-bold" style="font-size: 0.7rem;"></div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="badge bg-danger fs-6 text-decoration-line-through text-white opacity-75" id="peak-old-price">{{ "%.0f"|format((hourly_rate * 6)) }} ฿</span>
+                        <span class="text-warning fw-bold fs-4" id="peak-new-price">{{ "%.2f"|format((hourly_rate * 6) * 0.8) }} ฿</span>
+                    </div>
+                </div>
+                
+                <label class="form-label small text-muted mb-1">เลือกเครื่องที่ว่าง:</label>
+                <select id="peak-machine-select" class="form-select form-select-sm mb-3 bg-dark text-light border-secondary">
+                    <option value="">-- เลือกเครื่อง --</option>
+                </select>
+
+                <button class="btn btn-warning w-100 fw-bold btn-sm shadow-sm text-dark" onclick="openPeakModal()">
+                    <i class="fas fa-bolt me-1"></i> ล็อกคิวเลย!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <input type="hidden" id="current-hourly-rate" value="{{ hourly_rate }}">
+    <script id="promo-availability-data" type="application/json">{{ promo_slots_availability | tojson | safe }}</script>
+    
+    <script>
+        const PROMO_SLOTS_JS = {
+            'late_night': { name: '00:00 - 06:00', discount: 0.40 },
+            'morning':    { name: '06:00 - 12:00', discount: 0.30 },
+            'afternoon':  { name: '12:00 - 18:00', discount: 0.25 },
+            'peak_time':  { name: '18:00 - 00:00', discount: 0.20 }
+        };
+
+        function syncPromoSlot() {
+            console.log("Syncing Promo UI...");
+            const slotSelect = document.getElementById('peak-slot-select');
+            if (!slotSelect) return;
+            const slotId = slotSelect.value;
+            const slot = PROMO_SLOTS_JS[slotId];
+            const hourlyRate = parseFloat(document.getElementById('current-hourly-rate').value);
+
+            // 1. Update Price Syncronously
+            document.getElementById('peak-time-range').innerText = slot.name + " น.";
+            const oldPrice = hourlyRate * 6;
+            const newPrice = oldPrice * (1.0 - slot.discount);
+            document.getElementById('peak-old-price').innerText = oldPrice.toFixed(0) + " ฿";
+            document.getElementById('peak-new-price').innerText = newPrice.toFixed(2) + " ฿";
+
+            // 2. Load machines from JSON
+            const dataEl = document.getElementById('promo-availability-data');
+            const machineSelect = document.getElementById('peak-machine-select');
+            if (!dataEl || !machineSelect) return;
+
+            try {
+                const data = JSON.parse(dataEl.textContent);
+                const slotData = data[slotId];
+                
+                // Update Label and Countdown
+                const dateLabel = document.getElementById('peak-date-label');
+                const countdownTimer = document.getElementById('peak-countdown-timer');
+
+                if(dateLabel) {
+                    dateLabel.innerText = slotData.is_tomorrow ? "วันพรุ่งนี้ (" + slotData.start_display.split(' ')[0] + ")" : "วันนี้";
+                    dateLabel.className = slotData.is_tomorrow ? "badge bg-info text-dark" : "badge bg-success";
+                }
+
+                if (countdownTimer) {
+                    const startStr = slotData.start_display; 
+                    const now = new Date();
+                    const currentYear = now.getFullYear();
+                    const [dayMonth, timePart] = startStr.split(' ');
+                    const [day, month] = dayMonth.split('/');
+                    const [hour, min] = timePart.split(':');
+                    const startDate = new Date(currentYear, month - 1, day, hour, min);
+                    const diffMs = startDate - now;
+                    
+                    if (diffMs > 0) {
+                        const diffHrs = Math.floor(diffMs / (1000 * 60 * 60));
+                        const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+                        countdownTimer.innerText = `(เริ่มในอีก ${diffHrs}ชม. ${diffMins}น.)`;
+                    } else {
+                        countdownTimer.innerText = "";
+                    }
+                }
+
+                // Update Rig Select
+                if(slotData.machines && slotData.machines.length > 0) {
+                    machineSelect.innerHTML = '<option value="">-- เลือกเครื่อง --</option>';
+                    slotData.machines.forEach(m => {
+                        machineSelect.innerHTML += `<option value="${m.id}">${m.name}</option>`;
+                    });
+                } else {
+                    machineSelect.innerHTML = '<option value="" disabled>เต็มหมดแล้วครับ 😭</option>';
+                }
+            } catch(e) { console.error("Promo Sync Error:", e); }
+        }
+
+        // Initialize immediately
+        document.addEventListener('DOMContentLoaded', syncPromoSlot);
+        window.onload = syncPromoSlot; // Double backup
+    </script>
+
+    <div class="modal fade" id="peakPromoModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-light shadow-lg" style="border: 2px solid #ffc107; border-radius: 20px;">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-warning"><i class="fas fa-star me-2"></i> ยืนยันจอง Special Promo</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center p-4">
+                    <div class="p-3 rounded-4 mb-4" style="background: rgba(255, 193, 7, 0.1); border: 1px solid rgba(255, 193, 7, 0.2);">
+                        <h6 class="text-muted small mb-1">คุณกำลังจองคิวสำหรับ:</h6>
+                        <h3 class="fw-bold text-warning mb-1" id="confirm-promo-date-text">-- วันที่ --</h3>
+                        <div class="fs-4 fw-bold text-light" id="confirm-promo-time-text">-- เวลา --</div>
+                    </div>
+
+                    <p class="text-muted small mb-3">เครื่อง: <span id="peak-machine-name" class="fw-bold text-primary"></span></p>
+                    <div class="text-start mb-4">
+                        <label class="form-label small text-muted px-1">ช่องทางชำระเงิน:</label>
+                        <select id="peak-payment-method" class="form-select bg-dark text-light border-secondary">
+                            <option value="bank">แอปธนาคาร / PromptPay</option>
+                            <option value="truemoney">TrueMoney Wallet (+ค่าธรรมเนียม)</option>
+                        </select>
+                    </div>
+
+                    <button class="btn btn-warning w-100 py-3 fw-bold fs-5 text-dark rounded-pill" id="btn-peak-qr" onclick="getPeakQR()">
+                        ยืนยันและรับ QR Code <i class="fas fa-chevron-right ms-1"></i>
+                    </button>
+
+                    <div id="peak-qr-section" class="mt-4" style="display: none;">
+                        <h2 class="text-success fw-bold mb-3" id="peak-price-display">-- THB</h2>
+                        
+                        <div id="peak-qr-wrapper" style="display: none;">
+                            <img id="peak-qr-img" src="" class="img-fluid rounded shadow-sm mb-3" style="max-width: 180px; background: white; padding: 5px;">
+                        </div>
+                        
+                        <div id="peak-truemoney-wrapper" style="display: none;" class="alert border-0 text-center mb-3 mx-auto w-75" style="background-color: #ffecd2; border-radius: 12px;">
+                            <div style="color: #f68b1f; margin-bottom: 8px;"><i class="fas fa-wallet fa-2x"></i></div>
+                            <div class="small text-dark mb-1 fw-bold">โอนเงินเข้า TrueMoney Wallet</div>
+                            <div class="fs-5 fw-bold" style="color: #f68b1f; letter-spacing: 2px;">095-750-0201</div>
+                            <div class="mt-2 pt-2 border-top border-warning text-danger small fw-bold">⚠️ กรุณาโอนยอดให้ตรงเป๊ะ</div>
+                        </div>
+
+                        <div class="text-start w-75 mx-auto mb-3">
+                            <label class="form-label small text-light">แนบสลิป:</label>
+                            <input type="file" id="peak-slip-input" class="form-control form-control-sm bg-dark text-light border-secondary" accept="image/*">
+                        </div>
+                        
+                        <button class="btn btn-success w-75 fw-bold" id="btn-peak-pay" onclick="payPeakPromo()">
+                            <i class="fas fa-check-circle me-1"></i> แจ้งโอนเงิน
+                        </button>
+                    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="{{ url_for('static', filename='js/booking_zone_detail.js') }}?v=1.2"></script>
+</body>
+</html>

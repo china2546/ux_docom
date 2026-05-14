@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobile Connect - DOCOM</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+
+        :root {
+            --bg-base: #0b0e14;
+            --surface-color: #151a23;
+            --primary-blue: #00d2ff;
+            --primary-dark: #3a7bd5;
+            --primary-glow: rgba(0, 210, 255, 0.4);
+            --text-main: #ffffff;
+            --text-muted: #a0aec0;
+            --border-color: #2d3748;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+        }
+
+        h4,
+        h5 {
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .text-muted {
+            color: var(--text-muted) !important;
+        }
+
+        .text-primary {
+            color: var(--primary-blue) !important;
+        }
+
+        .gfn-step-card {
+            border-radius: 16px;
+            border-left: 5px solid var(--primary-blue);
+            background-color: var(--surface-color);
+            border-top: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .step-inactive {
+            opacity: 0.4;
+            border-left-color: #4a5568;
+            pointer-events: none;
+        }
+
+        .gfn-key-box {
+            background: var(--bg-base);
+            border: 1px dashed var(--primary-blue);
+            color: var(--primary-blue);
+            font-family: monospace;
+            padding: 15px;
+            border-radius: 8px;
+            word-break: break-all;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+            font-size: 1.1rem;
+            transition: all 0.2s ease;
+        }
+
+        .gfn-key-box:active {
+            background: rgba(0, 210, 255, 0.1);
+        }
+
+        .btn-primary-gfn {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-dark) 100%);
+            border: none;
+            color: #000;
+            font-weight: 800;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+
+        .btn-primary-gfn:hover {
+            box-shadow: 0 8px 25px var(--primary-glow);
+            color: #000;
+        }
+
+        .btn-outline-gfn {
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            background: transparent;
+        }
+
+        .btn-outline-gfn:hover {
+            background: var(--border-color);
+            color: white;
+        }
+
+        .form-control {
+            background-color: var(--bg-base);
+            border: 1px solid var(--border-color);
+            color: white;
+        }
+
+        .form-control:focus {
+            background-color: var(--bg-base);
+            color: white;
+            border-color: var(--primary-blue);
+            box-shadow: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container mt-4 mb-5" style="max-width: 500px;">
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <h4 class="mb-0 fw-bold text-light" style="text-shadow: 0 0 10px var(--primary-glow);"><i
+                    class="fas fa-mobile-alt text-primary me-2"></i> Mobile Auth</h4>
+            <a href="/play" class="btn btn-sm btn-outline-gfn rounded-pill px-3"><i class="fas fa-home"></i> กลับ</a>
+        </div>
+
+        <input type="hidden" id="current-code" value="{{ code }}">
+
+        <div class="p-3 rounded-3 mb-4"
+            style="background: rgba(0, 210, 255, 0.05); border: 1px solid rgba(0, 210, 255, 0.2);">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-light"><strong>CODE:</strong> <span class="badge ms-1"
+                        style="background: var(--primary-blue); color: #000; font-size: 0.9rem;">{{ code
+                        }}</span></span>
+                <span class="badge bg-danger shadow-sm"><i class="fas fa-clock"></i> หมดเวลา {{ expire_at }}</span>
+            </div>
+            <hr class="my-2" style="border-color: rgba(255,255,255,0.1);">
+            <div class="small">
+                <div class="mb-1 text-light">
+                    <strong><i class="fas fa-desktop text-primary me-1"></i> ชื่อเครื่อง:</strong> {{ host_name }}
+                </div>
+                <div class="text-light">
+                    <strong><i class="fas fa-network-wired text-primary me-1"></i> IP:</strong>
+                    <span class="font-monospace fw-bold px-2 py-1 rounded"
+                        style="background: #000; border: 1px solid #333; font-size: 1rem;">{{ target_ip }}</span>
+                    <small class="text-muted ms-1">(แตะค้างก็อปปี้)</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="shadow-sm gfn-step-card p-4 mb-3" id="step1">
+            <h5 class="fw-bold text-primary mb-2">STEP 1: GET AUTH KEY</h5>
+            <p class="small text-muted mb-3">กดปุ่มด้านล่างเพื่อขอรับรหัสล็อกอินสำหรับแอป Tailscale
+                (รหัสใช้ได้ครั้งเดียว)</p>
+
+            <button id="btn-gen-mobile" class="btn btn-primary-gfn w-100 py-3 fs-5 rounded-3 shadow-sm"
+                onclick="fetchMobileKey()">
+                <i class="fas fa-key me-2"></i> สร้างรหัสเดี๋ยวนี้
+            </button>
+
+            <div id="key-section" style="display: none;" class="mt-3">
+                <div class="gfn-key-box shadow-sm" id="raw-key" onclick="copyKeyAndShowApp()">กำลังโหลด...</div>
+                <small class="text-success text-center d-block mt-2 fw-bold" id="copy-status"
+                    style="text-shadow: 0 0 5px rgba(25,135,84,0.5);">
+                    <i class="fas fa-hand-pointer me-1"></i> แตะที่กล่องด้านบนเพื่อคัดลอก
+                </small>
+            </div>
+        </div>
+
+        <div class="shadow-sm gfn-step-card step-inactive p-4 mb-3" id="step2">
+            <h5 class="fw-bold text-muted mb-2" id="step2-title">STEP 2: LOGIN VPN</h5>
+            <p class="small text-muted mb-3">กดเปิดแอป Tailscale นำรหัสไปวางในช่อง <b>Log in with Auth Key</b>
+                แล้วกลับมาที่หน้านี้</p>
+
+            <button id="btn-open-app" class="btn btn-outline-gfn w-100 fw-bold py-3 fs-5 rounded-3"
+                onclick="openTailscaleApp()">
+                <i class="fas fa-external-link-alt me-2"></i> เปิดแอป Tailscale
+            </button>
+        </div>
+
+        <div class="shadow-sm gfn-step-card p-4 mb-3" style="border-left-color: #198754;">
+            <h5 class="fw-bold text-success mb-2" style="text-shadow: 0 0 10px rgba(25,135,84,0.4);">STEP 3: MOONLIGHT
+                PIN</h5>
+            <p class="small text-muted mb-3">หลังจากเข้าแอป Moonlight ให้นำเลข PIN 4 หลักมาใส่ที่นี่</p>
+
+            <div class="input-group input-group-lg shadow-sm rounded-3">
+                <input type="number" id="pin-input" class="form-control text-center fw-bold fs-4 font-monospace"
+                    placeholder="0000" maxlength="4">
+                <button class="btn btn-success fw-bold px-4" onclick="sendPin()"
+                    style="background: #198754; border:none;">ส่งรหัส</button>
+            </div>
+            <p id="pin-status" class="text-center mt-3 small mb-0"></p>
+            <button class="btn btn-outline-info w-100 fw-bold py-2 mt-3 rounded-3"
+                onclick="triggerRestartSunshineMobile()">
+                <i class="fas fa-sync-alt me-1"></i> จอดำ/สตรีมค้าง? กดเพื่อรีสตาร์ทระบบภาพ
+            </button>
+        </div>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/mobile_connect.js') }}"></script>
+</body>
+
+</html>

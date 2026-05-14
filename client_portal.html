@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud Gaming Connect - DOCOM</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+
+        :root {
+            --bg-base: #0b0e14;
+            --surface-color: #151a23;
+            --surface-hover: #1e2532;
+            --primary-blue: #00d2ff;
+            --primary-dark: #3a7bd5;
+            --primary-glow: rgba(0, 210, 255, 0.4);
+            --text-main: #ffffff;
+            --text-muted: #a0aec0;
+        }
+
+        /* Announcement Style */
+        .announcement-card {
+            background: rgba(21, 26, 35, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 210, 255, 0.2);
+            border-radius: 12px;
+            position: relative;
+            animation: fadeInDown 0.5s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .announcement-card .btn-close-mini {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .announcement-card .btn-close-mini:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+
+        .text-muted {
+            color: var(--text-muted) !important;
+        }
+
+        h2,
+        h4,
+        h5 {
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        /* Card Styles */
+        .gfn-card {
+            background-color: var(--surface-color);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* Buttons */
+        .btn-primary-gfn {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-dark) 100%);
+            border: none;
+            color: #000;
+            border-radius: 8px;
+            font-weight: 800;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+
+        .btn-primary-gfn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px var(--primary-glow);
+            color: #000;
+        }
+
+        .btn-outline-gfn {
+            background: transparent;
+            border: 2px solid var(--primary-blue);
+            color: var(--primary-blue);
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-outline-gfn:hover {
+            background: var(--primary-blue);
+            color: #000;
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        /* Inputs */
+        .form-control, .form-select {
+            background-color: #0b0e14;
+            border: 1px solid #2d3748;
+            color: white;
+            border-radius: 8px;
+        }
+
+        .form-control:focus, .form-select:focus {
+            background-color: #0b0e14;
+            color: white;
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 0.25rem var(--primary-glow);
+        }
+
+        /* Elements */
+        .cmd-box {
+            background: #000;
+            color: var(--primary-blue);
+            font-family: 'Consolas', 'Courier New', monospace;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #2d3748;
+            word-break: break-all;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+        }
+
+        .alert-info-gfn {
+            background: rgba(0, 210, 255, 0.1);
+            border-left: 4px solid var(--primary-blue);
+            color: var(--text-main);
+        }
+
+        .nav-tabs .nav-link {
+            color: var(--text-muted);
+            border: none;
+            border-bottom: 2px solid transparent;
+            font-weight: 600;
+        }
+
+        .nav-tabs .nav-link.active {
+            background: transparent;
+            color: var(--primary-blue);
+            border-bottom: 2px solid var(--primary-blue);
+        }
+
+        .nav-tabs {
+            border-bottom: 1px solid #2d3748;
+        }
+
+        hr {
+            border-color: #2d3748;
+        }
+
+        /* Modal Dark Theme */
+        .modal-content {
+            background-color: var(--surface-color);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+        }
+
+        .modal-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-close {
+            filter: invert(1) grayscale(100%) brightness(200%);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container mt-5 pt-3" style="max-width: 700px;">
+
+        <div id="voucher-announcement" class="announcement-card p-0 mb-4 d-none overflow-hidden" style="border: 2px solid var(--primary-blue);">
+            <button class="btn-close-mini" onclick="closeAnnouncement()" style="z-index: 10; top: 10px; right: 10px; background: rgba(0,0,0,0.5);"><i class="fas fa-times"></i></button>
+            <img src="{{ url_for('static', filename='announce_voucher.jpg') }}" alt="Voucher Rules" class="img-fluid w-100" style="display: block;">
+        </div>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                if (!localStorage.getItem('hideVoucherRules')) {
+                    document.getElementById('voucher-announcement').classList.remove('d-none');
+                }
+            });
+            function closeAnnouncement() {
+                document.getElementById('voucher-announcement').style.display = 'none';
+                localStorage.setItem('hideVoucherRules', 'true');
+            }
+        </script>
+
+        <div class="d-flex justify-content-end mb-4">
+            {% if session.get('user_id') %}
+                <a href="/profile" class="btn btn-outline-info rounded-pill px-4 fw-bold shadow-sm" style="border-width: 2px;">
+                    <i class="fas fa-user-circle me-2"></i> บัญชีของฉัน ({{ session.get('user_name') }})
+                </a>
+            {% else %}
+                <a href="/login" class="btn btn-outline-primary rounded-pill px-4 fw-bold shadow-sm" style="border-width: 2px;">
+                    <i class="fas fa-sign-in-alt me-2"></i> เข้าสู่ระบบ / สมัครสมาชิก
+                </a>
+            {% endif %}
+        </div>
+        <div class="text-center mb-5">
+            <h2 class="display-5 fw-bold" style="text-shadow: 0 0 20px var(--primary-glow);"><i
+                    class="fas fa-satellite-dish text-primary me-2"></i> DOCOM CONNECT</h2>
+            <p class="text-muted"> คอมเช่า DUODOCOM </p>
+        </div>
+
+        <div id="login-section" class="gfn-card p-4 p-md-5 mb-4">
+            <label class="form-label fw-bold text-light mb-3">BOOKING CODE</label>
+            <div class="input-group input-group-lg mb-2">
+                <input type="text" id="booking-code" class="form-control" placeholder="ABC1234">
+                <button class="btn btn-primary-gfn px-4" onclick="login()"><i class="fas fa-sign-in-alt me-2"></i>
+                    CONNECT</button>
+            </div>
+            <p id="login-error" class="text-danger mt-2 small"></p>
+
+            <hr class="my-4">
+
+            <div class="p-4 rounded-3"
+                style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
+                <h6 class="text-danger fw-bold text-center mb-3"><i class="fas fa-exclamation-triangle"></i>
+                    วิธีเข้าคอมเช่า <i class="fas fa-exclamation-triangle"></i></h6>
+                <div class="row text-center g-3">
+                    <div class="col-6">
+                        <a href="https://drive.google.com/drive/u/1/folders/1dvMmGVz0WdcKbwx4KOqtf7YGdTd44eH0"
+                            target="_blank" class="btn btn-outline-light w-100 py-2 border-secondary"
+                            style="color: #fff;">
+                            <i class="fas fa-download d-block mb-1 fs-4 text-primary"></i> โหลดโปรแกรม
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="https://www.facebook.com/share/v/1FV49cRbMg/?mibextid=wwXIfr" target="_blank"
+                            class="btn btn-outline-light w-100 py-2 border-secondary" style="color: #fff;">
+                            <i class="fas fa-play-circle d-block mb-1 fs-4 text-primary"></i> วิดีโอสอนติดตั้ง
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="https://youtu.be/tiedCADpP04" target="_blank"
+                            class="btn btn-outline-light w-100 py-2 border-secondary" style="color: #fff;">
+                            <i class="fas fa-phone d-block mb-1 fs-4 text-primary"></i> วิธีเข้าคอมเช่าเเบบมือถือ
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="https://drive.google.com/file/d/1xtl247-6dJkH2mCKPqfbKrbTXX0FRSLT/view?usp=drive_link" target="_blank"
+                            class="btn btn-outline-light w-100 py-2 border-secondary" style="color: #fff;">
+                            <i class="fas fa-play-circle d-block mb-1 fs-4 text-primary"></i> วิธีเซ็ตอัพก่อนเล่น Valorant (ไม่งั้นคอมค้างรอนาน)
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="booking-link-section" class="gfn-card p-4 mb-4 text-center">
+            <h5 class="mb-3 fw-bold text-primary"><i class="fas fa-calendar-check me-2"></i> DOCOM BOOKING</h5>
+            <span class="badge bg-danger mb-2 px-3 py-2"> โหลด Moonlight/Tailscale ก่อนจอง </span>
+            <p class="text-muted small mb-4 mt-2">ดูตารางเวลาเครื่องว่าง และทำรายการจองใหม่ได้ที่นี่</p>
+
+            <a href="/booking" class="btn btn-outline-gfn w-100 py-3 fs-5">
+                Booking Com <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+
+        {% if top_supporters %}
+        <div class="gfn-card p-4 mb-4">
+            <h5 class="mb-4 fw-bold text-center" style="color: #ffd700;">
+                <i class="fas fa-crown me-2"></i> คนรวยประจำเดือนนี้
+            </h5>
+            <div class="supporters-chart">
+                {% for s in top_supporters %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1 small">
+                        <span class="fw-bold">{{ loop.index }}. {{ s.name }}</span>
+                        <span class="text-muted">ลูกค้าที่รวยเเละน่ารักอันดับ {{ loop.index }}</span>
+                    </div>
+                    <div class="progress bg-dark" style="height: 12px; border: 1px solid rgba(255,255,255,0.05); border-radius: 6px; overflow: hidden;">
+                        <div class="progress-bar" role="progressbar" 
+                             style="width: {{ s.percentage }}%; background: linear-gradient(90deg, var(--primary-dark), var(--primary-blue)); transition: width 1s ease-in-out;" 
+                             aria-valuenow="{{ s.percentage }}" aria-valuemin="0" aria-valuemax="100">
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="text-center text-muted small mt-2 mb-0">คู่หูดูคอมขอขอบคุณลูกค้าไม่ทิ้งกันไปไหนเเล้วก็สนับสนุนเราตลอดมาครับ</p>
+        </div>
+        {% endif %}
+
+        <div id="instruction-section" class="d-none">
+
+            <div
+                class="alert alert-info-gfn p-4 rounded-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 shadow-sm">
+                <div class="mb-3 mb-sm-0">
+                    <div class="text-muted small mb-1">TARGET MACHINE</div>
+                    <h4 id="host-name" class="mb-1 text-light">-</h4>
+                    <div class="font-monospace text-primary mb-2 fs-5" id="target-ip">-</div>
+                    <span class="badge bg-danger shadow-sm px-2 py-1"><i class="fas fa-clock"></i> Expires: <span
+                            id="expire-time">-</span></span>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-2 mt-sm-0">
+                    <button class="btn btn-primary-gfn fw-bold d-none" id="btn-quick-rustdesk" onclick="showRustDeskTab()">
+                        <i class="fas fa-rocket me-1"></i> เข้าไปเลือกใช้โปรแกรมรีโมท (Parsec/Moonlight)
+                    </button>
+                    <button class="btn btn-outline-danger fw-bold" onclick="openMoveModal()" style="border-width: 2px;" id="btn-move-machine">
+                        <i class="fas fa-exchange-alt me-1"></i> ย้ายเครื่อง
+                    </button>
+                    <button class="btn btn-outline-info fw-bold" onclick="triggerRestartSunshine()"
+                        style="border-width: 2px;">
+                        <i class="fas fa-sync-alt me-1"></i> restart sunshine
+                    </button>
+                    <button class="btn btn-outline-warning fw-bold" onclick="openExtendModal()"
+                        style="border-width: 2px;">
+                        <i class="fas fa-history me-1"></i> ต่อเวลา
+                    </button>
+                </div>
+            </div>
+
+            <ul class="nav nav-tabs mb-4" id="deviceTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active px-4 py-3" id="pc-tab" data-bs-toggle="tab" data-bs-target="#pc-pane"
+                        type="button"><i class="fas fa-desktop me-2"></i>PC / Laptop</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link px-4 py-3" id="mac-tab" data-bs-toggle="tab" data-bs-target="#mac-pane"
+                        type="button"><i class="fab fa-apple me-2"></i>MacBook</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link px-4 py-3" id="mobile-tab" data-bs-toggle="tab"
+                        data-bs-target="#mobile-pane" type="button"><i class="fas fa-mobile-alt me-2"></i>Mobile /
+                        Tablet</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link px-4 py-3" id="rustdesk-tab" data-bs-toggle="tab"
+                        data-bs-target="#rustdesk-pane" type="button"><i class="fas fa-rocket me-2"></i>RustDesk </button>
+                </li>
+            </ul>
+
+            <div class="tab-content gfn-card p-4">
+
+                <div class="tab-pane fade" id="rustdesk-pane" role="tabpanel">
+                    <h5 class="mb-4">Easy Gateway via RustDesk</h5>
+                    <div class="alert alert-info-gfn mb-4">
+                        <i class="fas fa-info-circle me-2"></i> <b>เข้าเครื่องเพื่อใช้โปรแกรมรีโมทที่คุณชอบ:</b> หากคุณต้องการใช้ Parsec, Moonlight หรือโปรแกรมอื่นๆ แต่ติดปัญหาเรื่อง VPN ให้เข้าผ่าน RustDesk ก่อนเพื่อเข้าไปเปิดใช้งานหรือตั้งค่าโปรแกรมที่คุณถนัดได้ทันที!
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small">RUSTDESK ID (เครื่องเป้าหมาย)</label>
+                                <div class="cmd-box fs-4 text-center fw-bold py-3" id="rd-id-text">-</div>
+                                <button class="btn btn-sm btn-outline-gfn w-100 mt-2" onclick="copyText('rd-id-text', 'คัดลอก ID แล้ว')">
+                                    <i class="fas fa-copy me-1"></i> คัดลอก ID
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small">PASSWORD</label>
+                                <div class="cmd-box fs-4 text-center fw-bold py-3" id="rd-pass-text">-</div>
+                                <button class="btn btn-sm btn-outline-gfn w-100 mt-2" onclick="copyText('rd-pass-text', 'คัดลอก Password แล้ว')">
+                                    <i class="fas fa-copy me-1"></i> คัดลอก Password
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-primary me-2 fs-6">1</span> <span class="fw-bold">เปิดโปรแกรม RustDesk</span>
+                        </div>
+                        <p class="small text-muted ps-4">หากยังไม่มีโปรแกรม <a href="https://rustdesk.com/" target="_blank" class="text-primary">คลิกที่นี่เพื่อดาวน์โหลด</a> (เลือกรุ่นที่เหมาะกับเครื่องท่าน)</p>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-primary me-2 fs-6">2</span> <span class="fw-bold">ใส่ ID และกด Connect</span>
+                        </div>
+                        <p class="small text-muted ps-4">นำเลข <b>ID</b> ด้านบนไปใส่ในช่อง "Remote Desktop" ของ RustDesk แล้วกด Connect</p>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-primary me-2 fs-6">3</span> <span class="fw-bold">ใส่ Password</span>
+                        </div>
+                        <p class="small text-muted ps-4">เมื่อระบบถามรหัสผ่าน ให้นำ <b>Password</b> ด้านบนไปใส่ แล้วเข้าเล่นได้เลย!</p>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade show active" id="pc-pane" role="tabpanel">
+                    <h5 class="mb-4">PC Connection Steps</h5>
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-primary me-2 fs-6">1</span> <span class="fw-bold">Copy
+                                คำสั่งนี้</span>
+                        </div>
+                        <div class="cmd-box mb-3" id="cmd-text">Loading...</div>
+                        <button class="btn btn-outline-gfn w-100" onclick="copyCmd()"><i class="fas fa-copy me-2"></i>
+                            Copy Command</button>
+                    </div>
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-primary me-2 fs-6">2</span> <span class="fw-bold">รันใน CMD
+                                (Admin)</span>
+                        </div>
+                        <p class="small text-muted ps-4">คลิกขวา Start > เลือก Windows Terminal (Admin) หรือ CMD (Run as
+                            admin) > คลิกขวาเพื่อ Paste > Enter</p>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="mac-pane" role="tabpanel">
+                    <h5 class="mb-4">MacBook Connection Steps</h5>
+                    
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <span class="badge bg-primary me-2 fs-6">1</span> <span class="fw-bold">เปิดโปรแกรม Terminal</span>
+                        </div>
+                        <p class="small text-muted ps-4">กด <code>Cmd + Space</code> พิมพ์หาคำว่า <b>Terminal</b> > กด Enter เปิดโปรแกรม</p>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-primary me-2 fs-6">2</span> <span class="fw-bold">Copy และวางทีละคำสั่ง</span>
+                        </div>
+                        
+                        <div class="ps-4">
+                            <label class="form-label text-light small mt-2">คำสั่งที่ 1 (ตัดการเชื่อมต่อเก่า)</label>
+                            <div class="cmd-box mb-2 py-2" id="mac-cmd-1">Loading...</div>
+                            <button class="btn btn-sm btn-outline-gfn w-100 mb-4" onclick="copyMacCmd(1)"><i class="fas fa-copy me-2"></i> Copy คำสั่งที่ 1</button>
+                            
+                            <label class="form-label text-light small">คำสั่งที่ 2 (ล็อกอินเข้าเครื่องเช่า)</label>
+                            <div class="cmd-box mb-2 py-2" id="mac-cmd-2">Loading...</div>
+                            <button class="btn btn-sm btn-outline-gfn w-100 mb-4" onclick="copyMacCmd(2)"><i class="fas fa-copy me-2"></i> Copy คำสั่งที่ 2</button>
+
+                            <label class="form-label text-light small">คำสั่งที่ 3 (เปิดแอป Tailscale)</label>
+                            <div class="cmd-box mb-2 py-2" id="mac-cmd-3">Loading...</div>
+                            <button class="btn btn-sm btn-outline-gfn w-100 mb-2" onclick="copyMacCmd(3)"><i class="fas fa-copy me-2"></i> Copy คำสั่งที่ 3</button>
+                            
+                            <div class="alert alert-warning mt-3 py-2 small border-0" style="background: rgba(255, 193, 7, 0.1); color: #ffc107;">
+                                <i class="fas fa-info-circle me-1"></i> <b>หมายเหตุ:</b> หลังจากกด Enter คำสั่งที่ 1 หรือ 2 ระบบอาจถาม Password เครื่อง Mac ของคุณ (ให้พิมพ์รหัสแล้วกด Enter โดยตอนพิมพ์จะไม่เห็นตัวอักษรขยับครับ)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="mobile-pane" role="tabpanel">
+                    <div class="text-center py-5">
+                        <div class="mb-4"
+                            style="font-size: 3.5rem; color: var(--primary-blue); text-shadow: 0 0 20px var(--primary-glow);">
+                            <i class="fas fa-mobile-alt"></i>
+                        </div>
+                        <h4 class="mb-3 fw-bold">สำหรับเข้าเล่นบนมือถือ / แท็บเล็ต</h4>
+                        <p class="text-muted mb-4">เพื่อความสะดวกและง่ายต่อการก๊อปปี้รหัส
+                            เราได้แยกหน้าต่างสำหรับมือถือไว้โดยเฉพาะครับ</p>
+
+                        <button class="btn btn-primary-gfn btn-lg px-4" onclick="goToMobilePage()">
+                            Launch Mobile Setup <i class="fas fa-external-link-alt ms-2"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="mt-3">
+                    <label class="form-label fw-bold text-light"><i class="fas fa-key text-primary me-2"></i> ส่ง PIN
+                        เข้า Moonlight</label>
+                    <p class="small text-muted mb-3">หากแอป Moonlight บังคับให้ใส่รหัส นำเลข 4 หลักมาใส่ที่นี่</p>
+                    <div class="input-group input-group-lg">
+                        <input type="text" id="pin-input" class="form-control text-center font-monospace fs-4"
+                            placeholder="0000" maxlength="4">
+                        <button class="btn btn-primary-gfn px-4" onclick="sendPin()">SEND PIN</button>
+                    </div>
+                    <p id="pin-status" class="text-center mt-3 small mb-0"></p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="extendModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-warning"><i class="fas fa-history"></i> ต่อเวลาการใช้งาน</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+    <div class="alert alert-warning small p-2 text-dark mb-3">
+        <strong>🔥 Happy Hour 00:00 - 18:00 น.</strong><br>
+        หากตั๋วเดิมของท่าน "หมดลงและเริ่มต่อเวลา" ในช่วงโปรโมชั่น ระบบจะคำนวณเรทราคาพิเศษ (ลด 20%) ให้อัตโนมัติ!
+    </div>
+    
+    <label class="form-label fw-bold text-light">1. เลือกเวลาที่ต้องการเพิ่ม</label>
+                    <div class="row g-2 mb-3">
+                        <div class="col-4"><button class="btn btn-outline-secondary w-100 text-light border-secondary"
+                                onclick="setExtendDuration(30)">30 นาที</button></div>
+                        <div class="col-4"><button class="btn btn-outline-secondary w-100 text-light border-secondary"
+                                onclick="setExtendDuration(60)">1 ชม.</button></div>
+                        <div class="col-4"><button class="btn btn-outline-secondary w-100 text-light border-secondary"
+                                onclick="setExtendDuration(120)">2 ชม.</button></div>
+                        <div class="col-4"><button class="btn btn-outline-secondary w-100 text-light border-secondary"
+                                onclick="setExtendDuration(1440)">1 วัน</button></div>
+                        
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">2. ช่องทางการชำระเงิน</label>
+                        <select id="extend-payment-method" class="form-select bg-dark text-light border-secondary" onchange="document.getElementById('extend-qr-section').style.display = 'none';">
+                            <option value="bank">แอปธนาคาร / สแกน PromptPay</option>
+                            <option value="truemoney">โอนเบอร์ TrueMoney Wallet (+ค่าธรรมเนียม)</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group mb-3">
+                        <input type="number" id="extend-minutes" class="form-control text-center fw-bold fs-5"
+                            value="60" step="10">
+                        <span class="input-group-text bg-dark text-muted border-secondary">นาที</span>
+                        <button class="btn btn-primary-gfn" onclick="getExtendQR()">เช็คยอด & ขอ QR</button>
+                    </div>
+
+                    <div id="extend-qr-section" class="text-center p-3 border rounded mt-3"
+                        style="display: none; background: rgba(0,0,0,0.3); border-color: #2d3748 !important;">
+                        <h4 class="fw-bold text-success mb-2" id="extend-price">--- THB</h4>
+                        <img id="extend-qr-img" src="" class="img-fluid border rounded shadow-sm mb-3"
+                            style="max-width: 180px;">
+
+                        <div class="text-start mb-3">
+                            <label class="form-label fw-bold small text-light">แนบรูปสลิปโอนเงิน</label>
+                            <input type="file" id="extend-slip"
+                                class="form-control form-control-sm bg-dark text-light border-secondary"
+                                accept="image/*">
+                        </div>
+
+                        <button class="btn btn-success w-100 fw-bold py-2" id="btn-extend-pay" onclick="payExtend()">
+                            <i class="fas fa-check-circle me-1"></i> ยืนยันการโอนเงิน
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="moveModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-danger"><i class="fas fa-exchange-alt"></i> ย้ายเครื่อง (Migrate)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning small p-2 text-dark">
+                        <strong>เงื่อนไข:</strong> ย้ายได้เฉพาะเครื่องสเปค/เรทราคาเดียวกัน และต้องมีเวลาเหลือมากกว่า 1 ชั่วโมง 
+                    </div>
+
+                    <div class="mb-3 text-start">
+                        <label class="form-label fw-bold text-warning small">สาเหตุที่ต้องการย้ายเครื่อง (บังคับเลือก):</label>
+                        <select id="move-reason" class="form-select bg-dark text-light border-secondary">
+                            <option value="">-- กรุณาระบุสาเหตุ --</option>
+                            <option value="กระตุก เนื่องจากปัญหาเน็ต">1. กระตุก เนื่องจากปัญหาเน็ต</option>
+                            <option value="เครื่องทำงานไม่เต็มประสิทธิภาพ">2. เครื่องทำงานไม่เต็มประสิทธิภาพ</option>
+                            <option value="ไม่มีเกมที่ต้องการเล่น / เน็ตช้า">3. ไม่มีเกมที่ต้องการเล่น / เน็ตช้าเกินไปโหลดเกมช้า</option>
+                            <option value="เครื่องหลุด / เครื่องดับ">4. เครื่องหลุด / เครื่องดับ</option>
+                            <option value="อยากย้ายเฉยๆมีอะไรป่าวละ">5. อยากย้ายเฉยๆมีอะไรป่าวละ</option>
+                            <option value="อื่นๆ">5. อื่นๆ</option>
+                        </select>
+                    </div>
+                    <label class="form-label fw-bold text-light mb-2">เลือกเครื่องเป้าหมายที่ว่างอยู่:</label>
+                    <div id="move-machine-list" class="list-group mb-3">
+                        <div class="text-center py-3"><i class="fas fa-spinner fa-spin text-primary"></i> กำลังค้นหาเครื่อง...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/client_portal.js') }}"></script>
+</body>
+
+</html>
